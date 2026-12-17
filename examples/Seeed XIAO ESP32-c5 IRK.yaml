@@ -1,11 +1,11 @@
 # Seeed XIAO ESP32-C5 hardware add-on for IRK capture: dual-band (2.4/5GHz) Wi-Fi 6 support,
-# status LED, and the Wi-Fi Band/Channel diagnostics that depend on it. Antenna switching is
+# status LED, and the Wi-Fi Band diagnostic that depends on it. Antenna switching is
 # hardware-managed (LFD182G45DCHD277), no output/GPIO control needed.
 # Intended to be added as a `packages:` entry alongside the generic irk-capture package
 # (https://github.com/DerekSeaman/irk-capture) on top of an ESPHome Device Builder-generated
 # device YAML. Everything the irk-capture package or the device YAML already provides
 # (logger level/baud_rate, api, wifi credentials/power/roaming/disconnect-tracking, mdns,
-# BLE/IRK capture, MAC/SSID/RSSI diagnostics, restart button, globals, sntp time) is
+# BLE/IRK capture, MAC/SSID/RSSI/channel diagnostics, restart button, globals, sntp time) is
 # intentionally left out here to avoid duplicating/conflicting with those.
 
 esp32:
@@ -20,9 +20,9 @@ esp32:
             CONFIG_SOC_WIFI_SUPPORT_5G: "y"
 
 esphome:
+    # No on_boot needed: C5 antenna switching is hardware-managed (LFD182G45DCHD277)
     includes:
         - <esp_wifi.h>
-    # No on_boot needed: C5 antenna switching is hardware-managed (LFD182G45DCHD277)
 
 logger:
     hardware_uart: USB_SERIAL_JTAG
@@ -35,7 +35,6 @@ wifi:
     on_connect:
         then:
             - component.update: wifi_band_sensor
-            - component.update: wifi_channel_sensor
 
 # Status LED on Seeed XIAO ESP32-C5 (GPIO27, yellow USER LED)
 status_led:
@@ -59,17 +58,3 @@ text_sensor:
             }
           }
           return {"Unknown"};
-
-sensor:
-    - platform: template
-      name: "Wi-Fi Channel"
-      id: wifi_channel_sensor
-      entity_category: diagnostic
-      accuracy_decimals: 0
-      update_interval: 60s
-      lambda: |-
-          wifi_ap_record_t ap_info;
-          if (esp_wifi_sta_get_ap_info(&ap_info) == ESP_OK) {
-            return (float) ap_info.primary;
-          }
-          return NAN;

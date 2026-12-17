@@ -19,9 +19,9 @@ esp32:
             CONFIG_SOC_WIFI_SUPPORT_5G: "y"
 
 esphome:
+    # No on_boot needed: C5 antenna switching is hardware-managed (LFD182G45DCHD277)
     includes:
         - <esp_wifi.h>
-    # No on_boot needed: C5 antenna switching is hardware-managed (LFD182G45DCHD277)
 
 logger:
     level: DEBUG
@@ -45,7 +45,6 @@ wifi:
     on_connect:
         then:
             - component.update: wifi_band_sensor
-            - component.update: wifi_channel_sensor
     on_disconnect:
         then:
             - lambda: |-
@@ -87,18 +86,11 @@ sensor:
       lambda: |-
           return id(_wifi_disconnects_since_boot);
 
-    - platform: template
-      name: "Wi-Fi Channel"
-      id: wifi_channel_sensor
-      entity_category: diagnostic
-      accuracy_decimals: 0
-      update_interval: 60s
-      lambda: |-
-          wifi_ap_record_t ap_info;
-          if (esp_wifi_sta_get_ap_info(&ap_info) == ESP_OK) {
-            return (float) ap_info.primary;
-          }
-          return NAN;
+    - platform: wifi_info
+      channel:
+          name: "Wi-Fi Channel"
+          id: wifi_channel_sensor
+          entity_category: diagnostic
 
 text_sensor:
     - platform: template
